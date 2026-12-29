@@ -1,0 +1,22 @@
+# Package di-install ulang di dalam image
+node_modules
+
+# Rahasia tidak boleh ikut masuk image
+.env
+config/config.json
+
+# Tidak dibutuhkan saat aplikasi jalan
+.git
+.gitignore
+.dockerignore
+Dockerfile
+compose.yaml
+db
+docs
+tests
+*.http
+*.md
+
+.github
+.env.*
+compose.prod.yaml

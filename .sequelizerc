@@ -1,0 +1,9 @@
+const path = require("path");
+
+// sequelize-cli pakai konfigurasi yang sama dengan app (config/database.js → .env)
+module.exports = {
+  config: path.resolve("config", "sequelize-cli.js"),
+  "models-path": path.resolve("models"),
+  "migrations-path": path.resolve("migrations"),
+  "seeders-path": path.resolve("seeders"),
+};

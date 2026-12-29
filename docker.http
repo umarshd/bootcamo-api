@@ -1,0 +1,16 @@
+### Dipakai setelah `docker compose up -d --build`, migrate, dan seed
+@host = http://localhost:3000
+
+### 1. API dan database hidup → 200
+GET {{host}}/health
+
+### 2. Login admin → 200
+# @name login
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "admin@bootcamp.com", "password": "admin12345" }
+
+### 3. Daftar kelas dari MySQL di dalam container → 200, X-Cache: MISS lalu HIT
+GET {{host}}/api/classes
+Authorization: Bearer {{login.response.body.data.token}}

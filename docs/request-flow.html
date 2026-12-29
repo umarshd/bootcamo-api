@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perjalanan request Bootcamp API</title>
+<meta name="claude:search" content="Animasi interaktif perjalanan sebuah request di Bootcamp API (Express, Sequelize, MySQL, Redis, JWT). Pilih endpoint, token/role, kondisi data dan cache, lalu tekan Kirim untuk melihat request melewati middleware authenticate, authorize, validasi, controller, cache dan database sampai jadi response JSON. Mirip diagram alur middleware atau request lifecycle yang bergerak.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e8eeee);--mute:light-dark(#5b6168,#9aa7a9);--rule:light-dark(#d9dcdf,#26383b);--panel:light-dark(#f3f6f6,#132024);--teal:light-dark(#0b5d63,#5cc4c9);--tealbg:light-dark(#e3f1f1,#103a3d);--red:light-dark(#b3261e,#ff8a80);--redbg:light-dark(#fbe9e7,#3a1a19);--amber:light-dark(#8a5a00,#f2c46d);--amberbg:light-dark(#fff3d6,#3a2e12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,52px);max-width:18ch}
+h2{font-size:clamp(26px,3vw,34px);margin-bottom:12px}
+.lead{max-width:62ch;color:var(--mute);margin:14px 0 0}
+header{border-bottom:1px solid var(--rule)}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+
+/* pipeline */
+.pipe{position:relative;padding-left:44px}
+.pipe::before{content:"";position:absolute;left:17px;top:22px;bottom:22px;width:2px;background:var(--rule)}
+.st{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 14px;margin-bottom:8px;border:1px solid var(--rule);border-radius:10px;background:var(--bg);transition:background .25s,border-color .25s,opacity .25s}
+.st::before{content:"";position:absolute;left:-33px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--bg);border:2px solid var(--rule);transition:all .25s}
+.st b{font-weight:600}
+.st .f{font-size:13px;color:var(--mute);text-align:right}
+.st .n{grid-column:1/-1;font-size:14px;color:var(--mute);min-height:0}
+.st .n:empty{display:none}
+.st.ok{border-color:var(--teal);background:var(--tealbg)}.st.ok::before{background:var(--teal);border-color:var(--teal)}
+.st.stop{border-color:var(--red);background:var(--redbg)}.st.stop::before{background:var(--red);border-color:var(--red)}
+.st.hit{border-color:var(--amber);background:var(--amberbg)}.st.hit::before{background:var(--amber);border-color:var(--amber)}
+.st.skip{opacity:.45;border-style:dashed}
+.st.ok .n,.st.stop .n,.st.hit .n{color:var(--ink)}
+.pk{position:absolute;left:8px;top:0;width:20px;height:20px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 5px color-mix(in srgb,var(--teal) 25%,transparent);z-index:2;opacity:0}
+.pk.err{background:var(--red);box-shadow:0 0 0 5px color-mix(in srgb,var(--red) 25%,transparent)}
+.pk.hit{background:var(--amber);box-shadow:0 0 0 5px color-mix(in srgb,var(--amber) 25%,transparent)}
+
+/* controls */
+.ctl{background:var(--panel);border-radius:12px;padding:18px;display:grid;gap:14px}
+label{display:grid;gap:4px;font-size:14px;font-weight:600}
+select{font:16px Inter,system-ui,sans-serif;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
+button{font:600 16px Inter,system-ui,sans-serif;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--teal);background:var(--teal);color:var(--bg);cursor:pointer}
+button.ghost{background:var(--bg);color:var(--teal);font-size:14px;min-height:40px;padding:6px 12px}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 22px}
+.res{margin-top:16px}
+.code{display:inline-block;font:700 28px/1 Inter,system-ui,sans-serif;padding:8px 12px;border-radius:8px;background:var(--tealbg);color:var(--teal)}
+.code.err{background:var(--redbg);color:var(--red)}
+.code.idle{background:var(--panel);color:var(--mute)}
+.hdr{font-size:13px;color:var(--mute);margin:8px 0}
+pre{background:var(--panel);border-radius:10px;padding:14px;margin:0;overflow-x:auto;max-height:340px}
+.small{font-size:13px;color:var(--mute)}
+
+/* table */
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--rule);text-align:left;white-space:nowrap}
+th{font-weight:600}
+td.y{color:var(--teal);font-weight:600}td.x{color:var(--red);font-weight:600}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 28px;margin-top:20px}
+.legend div{border-top:2px solid var(--rule);padding-top:8px}
+.legend b{display:block}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <h1>Perjalanan satu request di Bootcamp API</h1>
+    <p class="lead">Pilih endpoint, token, dan kondisi data, lalu tekan <b>Kirim request</b>. Titik bergerak melewati setiap middleware di proyek ini dan berhenti di tempat request ditolak. Hasil akhirnya selalu JSON <code>{ code, message, data }</code>.</p>
+    <div class="presets" id="presets"></div>
+  </div>
+</header>
+
+<main class="band">
+  <div class="wrap grid">
+    <section aria-label="Alur middleware">
+      <div class="pipe" id="pipe"><div class="pk" id="pk"></div></div>
+    </section>
+
+    <aside>
+      <form class="ctl" id="form">
+        <label>Endpoint
+          <select id="ep"></select>
+        </label>
+        <label>Token di header Authorization
+          <select id="tok">
+            <option value="none">Tidak ada token</option>
+            <option value="broken">Token palsu / rusak</option>
+            <option value="expired">Token expired</option>
+            <option value="student">Login sebagai student</option>
+            <option value="mentor">Login sebagai mentor</option>
+            <option value="admin" selected>Login sebagai admin</option>
+          </select>
+        </label>
+        <label>Kondisi data
+          <select id="data">
+            <option value="valid">Input valid</option>
+            <option value="invalid">Input tidak valid</option>
+            <option value="missing">ID tidak ada di database</option>
+            <option value="badjson">Body JSON rusak</option>
+          </select>
+        </label>
+        <label>Redis cache
+          <select id="cache">
+            <option value="cold">Kosong (MISS)</option>
+            <option value="warm">Sudah terisi (HIT)</option>
+          </select>
+        </label>
+        <button id="send" type="submit">Kirim request</button>
+      </form>
+
+      <div class="res" aria-live="polite">
+        <span class="code idle" id="code">—</span>
+        <div class="hdr" id="hdr">Belum ada response</div>
+        <pre id="json">{}</pre>
+        <p class="small">Data di response adalah contoh.</p>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<section class="band" style="background:var(--panel)">
+  <div class="wrap">
+    <h2>Siapa boleh apa di /api/classes</h2>
+    <p class="lead" style="margin-bottom:18px">Semua route class wajib token. Role hanya dicek untuk menambah, mengubah, dan menghapus. Route <code>/api/students</code> belum dikunci, dan <code>/api/auth</code> memang harus terbuka.</p>
+    <div class="scroll"><table id="acl"></table></div>
+    <div class="legend">
+      <div><b>401 Unauthorized</b><span class="small">Token tidak ada, rusak, atau expired. Dari <code>authenticate</code>.</span></div>
+      <div><b>403 Forbidden</b><span class="small">Token sah, tapi role tidak diizinkan. Dari <code>authorize</code>.</span></div>
+      <div><b>400 Bad Request</b><span class="small">JSON rusak atau input gagal validasi.</span></div>
+      <div><b>404 Not Found</b><span class="small">ID class, student, atau mentor tidak ada.</span></div>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const ST = [
+  ["client","Client","Postman, curl, frontend"],
+  ["json","express.json()","app.js"],
+  ["auth","authenticate","middlewares/auth.js"],
+  ["role","authorize(role)","middlewares/auth.js"],
+  ["valid","validateRequest","middlewares/validate.js"],
+  ["exists","Cek data ada","middlewares/validations/"],
+  ["ctrl","Controller","controllers/"],
+  ["cache","Redis cache","utils/cache.js"],
+  ["db","Sequelize → MySQL","models/"],
+  ["res","Response","utils/response.js"],
+];
+const EP = {
+  "GET /api/classes":{g:"class",k:"list",auth:true},
+  "GET /api/classes/:id":{g:"class",k:"one",auth:true},
+  "POST /api/classes":{g:"class",k:"create",auth:true,roles:["admin","mentor"]},
+  "PUT /api/classes/:id":{g:"class",k:"update",auth:true,roles:["admin","mentor"]},
+  "DELETE /api/classes/:id":{g:"class",k:"delete",auth:true,roles:["admin"]},
+  "GET /api/students":{g:"student",k:"list"},
+  "POST /api/auth/login":{g:"auth",k:"login"},
+  "POST /api/auth/register":{g:"auth",k:"register"},
+};
+const PRESETS = [
+  ["Student coba hapus class",{ep:"DELETE /api/classes/:id",tok:"student",data:"valid",cache:"cold"}],
+  ["Admin hapus class",{ep:"DELETE /api/classes/:id",tok:"admin",data:"valid",cache:"cold"}],
+  ["Tanpa token",{ep:"GET /api/classes",tok:"none",data:"valid",cache:"cold"}],
+  ["Token expired",{ep:"GET /api/classes",tok:"expired",data:"valid",cache:"cold"}],
+  ["Cache HIT",{ep:"GET /api/classes",tok:"student",data:"valid",cache:"warm"}],
+  ["Mentor tambah class",{ep:"POST /api/classes",tok:"mentor",data:"valid",cache:"cold"}],
+  ["Login",{ep:"POST /api/auth/login",tok:"none",data:"valid",cache:"cold"}],
+];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait = ms => new Promise(r=>setTimeout(r, reduce?0:ms));
+
+$("pipe").insertAdjacentHTML("beforeend", ST.map(([id,n,f])=>`<div class="st" id="s-${id}"><b>${n}</b><span class="f">${f}</span><span class="n"></span></div>`).join(""));
+$("ep").innerHTML = Object.keys(EP).map(k=>`<option>${k}</option>`).join("");
+$("presets").innerHTML = PRESETS.map(([n],i)=>`<button type="button" class="ghost" data-i="${i}">${n}</button>`).join("");
+
+const SAMPLE_CLASS = {class_id:1,class_name:"Backend Express",category:"Programming",price:1500000,start_date:"2027-01-12",mentor_id:2,is_active:true};
+const SAMPLE_STUDENT = {student_id:1,full_name:"Budi Santoso",email:"budi@mail.com",city:"Bandung",phone:"0812555010",is_active:true};
+
+function simulate({ep,tok,data,cache}){
+  const e = EP[ep], [method,path] = ep.split(" ");
+  const hasId = path.endsWith(":id"), hasBody = method==="POST"||method==="PUT";
+  if (data==="missing" && !hasId) data="valid";
+  if (data==="badjson" && !hasBody) data="valid";
+  const steps = [], label = e.g==="class"?"Class":"Student";
+  const stop = (id,code,message,errors=[]) => (steps.push({id,s:"stop",note:message}), {code,message,data:errors});
+  const add = (id,s,note) => steps.push({id,s,note});
+
+  add("client","ok",`${method} ${path.replace(":id", data==="invalid"&&hasId&&!hasBody?"abc":"1")}` + (tok==="none"?" tanpa header Authorization":" + Authorization: Bearer <token>"));
+
+  if (data==="badjson") return {steps, r:stop("json",400,"Invalid JSON body")};
+  add("json","ok", hasBody?"Body di-parse menjadi req.body":"Tidak ada body, lanjut");
+
+  if (!e.auth) add("auth","skip","Tidak dipasang di route ini");
+  else if (tok==="none") return {steps, r:stop("auth",401,"Token is required")};
+  else if (tok==="broken") return {steps, r:stop("auth",401,"Invalid token")};
+  else if (tok==="expired") return {steps, r:stop("auth",401,"Token expired")};
+  else add("auth","ok",`jwt.verify berhasil → req.user = { id: 1, role: "${tok}" }`);
+
+  if (!e.auth) add("role","skip","Tidak dipasang di route ini");
+  else if (!e.roles) add("role","skip","Tidak dipasang: semua role yang login boleh");
+  else if (!e.roles.includes(tok)) return {steps, r:stop("role",403,"You don't have permission to access this")};
+  else add("role","ok",`"${tok}" ada di daftar [${e.roles.join(", ")}]`);
+
+  if (data==="invalid"){
+    let msg;
+    if (e.k==="list") msg="Page must be a positive integer";
+    else if (e.k==="login") msg="Email is required";
+    else if (e.k==="register") msg="Full Name is required";
+    else if (hasBody) msg="Class Name is required";
+    else msg="Class ID must be a positive integer";
+    const field = msg.split(" ")[0].toLowerCase();
+    return {steps, r:stop("valid",400,msg,[{field,message:msg}])};
+  }
+  add("valid","ok", e.k==="list"?"Query dicek → req.validated.query":hasBody?"Body dicek & di-trim → req.validated.body":"Params dicek → req.validated.params");
+
+  if (hasId && data==="missing") return {steps, r:stop("exists",404,`Id ${e.g} not found`)};
+  if (hasId) add("exists","ok",`${label} ditemukan → req.${e.g}Data`+(hasBody?", mentor juga ada":""));
+  else if (e.k==="create") add("exists","ok","checkMentorExists: mentor ditemukan");
+  else if (e.k==="register") add("exists","ok","checkUniqueEmail: email belum dipakai");
+  else add("exists","skip","Tidak perlu untuk endpoint ini");
+
+  const ctrlName = {list:"getAll",one:"getById",create:"store",update:"update",delete:"destroy",login:"login",register:"registration"}[e.k];
+  add("ctrl","ok",`${e.g==="auth"?"auth":e.g}.${ctrlName}() dipanggil`);
+
+  if (e.k==="list"){
+    const rows = e.g==="class"?[SAMPLE_CLASS]:[SAMPLE_STUDENT];
+    const body = {metadata:{page:1,per_page:e.g==="class"?1:10,total:1,total_page:1},data:rows};
+    if (cache==="warm"){
+      add("cache","hit",`getCache → HIT, ${e.g}es:list:{...} langsung dikirim`.replace("studentes","students"));
+      add("db","skip","Database tidak disentuh sama sekali");
+      return {steps, hdr:"X-Cache: HIT", r:{code:200,message:`Success get All ${e.g==="class"?"Class":"students"} from cache`,data:body}};
+    }
+    add("cache","ok","getCache → MISS, lanjut ke database");
+    add("db","ok","findAndCountAll({ where: { is_active: true }, limit, offset })");
+    add("cache","ok","setCache: hasil disimpan 60 detik");
+    return {steps, hdr:"X-Cache: MISS", r:{code:200,message:`Success get All ${e.g==="class"?"Class":"Students"}`,data:body}};
+  }
+  if (e.k==="one"){
+    add("cache","skip","Tidak dipakai untuk detail");
+    add("db","skip","Data sudah diambil di langkah cek data");
+    return {steps, r:{code:200,message:"Success get Class",data:SAMPLE_CLASS}};
+  }
+  if (e.k==="login"){
+    add("cache","skip","Tidak dipakai");
+    add("db","ok","findOne({ email }) lalu bcrypt.compare(password)");
+    add("ctrl","ok","jwt.sign({ id, role }, JWT_SECRET, { expiresIn: \"60m\" })");
+    return {steps, r:{code:200,message:"Login successfully",data:{token:"eyJhbGciOiJIUzI1NiJ9.eyJpZCI6MSwicm9sZSI6ImFkbWluIn0.…"}}};
+  }
+  if (e.k==="register"){
+    add("cache","skip","Tidak dipakai");
+    add("db","ok","bcrypt.hash(password) lalu User.create() → role default \"student\"");
+    return {steps, r:{code:201,message:"User has been created",data:{user_id:2,full_name:"Dodi Pratama",email:"dodi@mail.com",role:"student"}}};
+  }
+  const db = {create:"Class.create(...)",update:"classData.update(...)",delete:"classData.update({ is_active: false }), soft delete"}[e.k];
+  add("db","ok",db);
+  add("cache","ok","deleteCacheByPattern(\"classes:*\"): cache list dibuang");
+  const msg = {create:"Class has been created",update:"Updated successfully",delete:"Class has been deleted"}[e.k];
+  return {steps, r:{code:e.k==="create"?201:200,message:msg,data:e.k==="delete"?{...SAMPLE_CLASS,is_active:false}:SAMPLE_CLASS}};
+}
+
+let running = false;
+async function play(){
+  if (running) return;
+  running = true; $("send").disabled = true;
+  const cfg = {ep:$("ep").value,tok:$("tok").value,data:$("data").value,cache:$("cache").value};
+  const {steps,r,hdr} = simulate(cfg);
+  const pk = $("pk"), pipe = $("pipe");
+  for (const [id] of ST){ const el=$("s-"+id); el.className="st"; el.querySelector(".n").textContent=""; }
+  pk.className="pk"; pk.style.opacity=1;
+  $("code").className="code idle"; $("code").textContent="…"; $("hdr").textContent="Menunggu response"; $("json").textContent="{}";
+
+  const moveTo = async (id, ms) => {
+    const el=$("s-"+id), y = el.offsetTop + el.offsetHeight/2 - 10;
+    pk.animate([{transform:getComputedStyle(pk).transform==="none"?"translateY(0)":getComputedStyle(pk).transform},{transform:`translateY(${y}px)`}],{duration:reduce?0:ms,easing:"ease-in-out",fill:"forwards"});
+    await wait(ms);
+  };
+  for (const st of steps){
+    await moveTo(st.id, st.s==="skip"?260:520);
+    const el=$("s-"+st.id);
+    el.className="st "+st.s;
+    el.querySelector(".n").textContent = st.note;
+    if (st.s==="stop"){ pk.className="pk err"; }
+    if (st.s==="hit"){ pk.className="pk hit"; }
+    await wait(st.s==="skip"?120:420);
+  }
+  const resEl=$("s-res");
+  await moveTo("res", 700);
+  const ok = r.code<400;
+  resEl.className="st "+(ok?"ok":"stop");
+  resEl.querySelector(".n").textContent = `sendSuccess / sendError → ${r.code}`;
+  $("code").className="code"+(ok?"":" err"); $("code").textContent=r.code;
+  $("hdr").textContent = hdr || "Content-Type: application/json";
+  $("json").textContent = JSON.stringify(r,null,2);
+  running = false; $("send").disabled = false;
+}
+
+function syncOptions(){
+  const ep=$("ep").value, hasId=ep.endsWith(":id"), body=/^(POST|PUT)/.test(ep), list=EP[ep].k==="list";
+  const d=$("data");
+  d.querySelector('[value=missing]').disabled=!hasId;
+  d.querySelector('[value=badjson]').disabled=!body;
+  if (d.selectedOptions[0].disabled) d.value="valid";
+  $("cache").disabled=!list;
+  $("tok").disabled=!EP[ep].auth;
+}
+$("ep").addEventListener("change",syncOptions);
+$("form").addEventListener("submit",e=>{e.preventDefault();play();});
+$("presets").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b||running) return;
+  const c=PRESETS[b.dataset.i][1];
+  for (const k in c) $(k).value=c[k];
+  syncOptions(); play();
+});
+
+const ROLES=["Tanpa token","student","mentor","admin"];
+const ACL=[["GET /api/classes",[0,1,1,1]],["GET /api/classes/:id",[0,1,1,1]],["POST /api/classes",[0,2,1,1]],["PUT /api/classes/:id",[0,2,1,1]],["DELETE /api/classes/:id",[0,2,2,1]]];
+const cell=v=>v===1?'<td class="y">boleh</td>':`<td class="x">${v===0?401:403}</td>`;
+$("acl").innerHTML=`<thead><tr><th>Endpoint</th>${ROLES.map(r=>`<th>${r}</th>`).join("")}</tr></thead><tbody>${ACL.map(([e,v])=>`<tr><td><code>${esc(e)}</code></td>${v.map(cell).join("")}</tr>`).join("")}</tbody>`;
+
+syncOptions();
+const first=PRESETS[0][1]; for (const k in first) $(k).value=first[k]; syncOptions();
+setTimeout(play, 400);
+}
+</script>
+</body>
+</html>

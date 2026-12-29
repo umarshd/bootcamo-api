@@ -1,0 +1,57 @@
+### Day-68: request uji keamanan (VS Code REST Client). Jalankan dari atas ke bawah.
+@baseUrl = http://localhost:3000
+
+### 1. Login admin → 200 (akun dari seeder)
+# @name loginAdmin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "admin@bootcamp.com", "password": "admin12345" }
+
+### Simpan token
+@adminToken = {{loginAdmin.response.body.data.token}}
+
+### 2. Daftar kelas → 200 (sebelumnya 500)
+GET {{baseUrl}}/api/classes?category=Data&sort=price&order=desc
+Authorization: Bearer {{adminToken}}
+
+### 3. Sort kolom sembarangan → 400
+GET {{baseUrl}}/api/classes?sort=password
+Authorization: Bearer {{adminToken}}
+
+### 4. per_page kebesaran → 400
+GET {{baseUrl}}/api/classes?per_page=100000
+Authorization: Bearer {{adminToken}}
+
+### 5. Data student tanpa token → 401 (sebelumnya 200!)
+GET {{baseUrl}}/api/students
+
+### 6. Data student pakai token admin → 200
+GET {{baseUrl}}/api/students
+Authorization: Bearer {{adminToken}}
+
+### 7. Register student → 201 (ganti email kalau diulang)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{ "full_name": "Siswa Baru", "email": "siswa.baru@mail.com", "password": "password123", "confirm_password": "password123" }
+
+### 8. Login student → 200
+# @name loginStudent
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "siswa.baru@mail.com", "password": "password123" }
+
+### Simpan token student
+@studentToken = {{loginStudent.response.body.data.token}}
+
+### 9. Student mengintip data student lain → 403
+GET {{baseUrl}}/api/students
+Authorization: Bearer {{studentToken}}
+
+### 10. Login salah: klik 6 kali. Klik 1-5 → 401, klik ke-6 → 429
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "admin@bootcamp.com", "password": "salah12345" }
